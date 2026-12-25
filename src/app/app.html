@@ -1,0 +1,292 @@
+<div class="page-shell">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-medal" aria-hidden="true">N</div>
+        <div>
+          <h1 class="brand-title">Arquivo Nobel</h1>
+          <p class="brand-subtitle">
+            Acervo histórico de laureados e descobertas via Nobel Prize API v2.1
+          </p>
+        </div>
+      </div>
+
+      <div class="header-stats" aria-label="Resumo do acervo">
+        <div class="stat-pill">
+          <span class="stat-val">{{ totalCount() }}</span>
+          <span class="stat-lbl">Prêmios</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-val">{{ savedService.savedCount() }}</span>
+          <span class="stat-lbl">Salvos</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="controls-card" aria-label="Filtros do Arquivo Nobel">
+      <div class="top-nav-row">
+        <nav class="view-switcher" aria-label="Alternar visualização">
+          <button
+            type="button"
+            class="view-btn"
+            [class.active]="activeView() === 'archive'"
+            [attr.aria-pressed]="activeView() === 'archive'"
+            (click)="activeView.set('archive')"
+          >
+            Explorar Acervo
+          </button>
+          <button
+            type="button"
+            class="view-btn"
+            [class.active]="activeView() === 'saved'"
+            [attr.aria-pressed]="activeView() === 'saved'"
+            (click)="activeView.set('saved')"
+          >
+            Laureados Salvos
+            <span class="count-pill">{{ savedService.savedCount() }}</span>
+          </button>
+        </nav>
+
+        <button type="button" class="btn-reset" (click)="clearFilters()">
+          Limpar filtros
+        </button>
+      </div>
+
+      <div class="category-tabs" role="tablist" aria-label="Categorias do Prêmio Nobel">
+        @for (tab of categoryTabs; track tab.code) {
+          <button
+            type="button"
+            role="tab"
+            class="cat-tab"
+            [class.active]="selectedCategory() === tab.code && activeView() === 'archive'"
+            [attr.aria-selected]="selectedCategory() === tab.code && activeView() === 'archive'"
+            (click)="selectCategory(tab.code)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <div class="filter-inputs">
+        <div class="field">
+          <label for="decade-select">Década</label>
+          <select
+            id="decade-select"
+            [value]="selectedDecade()"
+            (change)="onDecadeChange($event)"
+          >
+            @for (dec of decadeOptions; track dec.key) {
+              <option [value]="dec.key">{{ dec.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field year-field">
+          <label for="year-input">Ano específico</label>
+          <div class="year-inline">
+            <input
+              id="year-input"
+              type="number"
+              min="1901"
+              max="2026"
+              placeholder="Ex: 2024"
+              [value]="specificYearInput()"
+              (input)="onYearInput($event)"
+              (keydown.enter)="applySpecificYear()"
+            />
+            <button type="button" class="btn-apply" (click)="applySpecificYear()">
+              Filtrar
+            </button>
+          </div>
+        </div>
+
+        <div class="field search-field">
+          <label for="text-search">Buscar no resultado</label>
+          <input
+            id="text-search"
+            type="search"
+            placeholder="Nome do laureado, motivação ou ano..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+          />
+        </div>
+      </div>
+    </section>
+
+    @if (activeView() === 'saved') {
+      @if (filteredSavedLaureates().length === 0) {
+        <section class="state-box" aria-live="polite">
+          <h2>Nenhum laureado salvo</h2>
+          <p>Clique em qualquer laureado no acervo para salvar em sua coleção pessoal.</p>
+          <button type="button" class="btn-primary" (click)="activeView.set('archive')">
+            Voltar ao acervo
+          </button>
+        </section>
+      } @else {
+        <section class="saved-grid" aria-label="Laureados salvos">
+          @for (laureate of filteredSavedLaureates(); track laureate.uid) {
+            <article class="saved-card">
+              <div class="saved-head">
+                <span
+                  class="cat-badge"
+                  [style.background]="badgeColor(laureate.categoryCode)"
+                >
+                  {{ laureate.categoryLabel }} &bull; {{ laureate.awardYear }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-remove"
+                  (click)="toggleSaveLaureate(laureate)"
+                >
+                  Remover
+                </button>
+              </div>
+              <h3 class="saved-name">{{ laureate.name }}</h3>
+              <p class="saved-motivation">“{{ laureate.motivation }}”</p>
+              <button
+                type="button"
+                class="btn-detail-link"
+                (click)="openLaureate(laureate)"
+              >
+                Ver detalhes completos &rarr;
+              </button>
+            </article>
+          }
+        </section>
+      }
+    } @else {
+      @if (loading()) {
+        <section class="prizes-grid" aria-label="Carregando prêmios Nobel" aria-busy="true">
+          @for (sk of skeletonItems; track sk) {
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="sk-line sk-short"></div>
+              <div class="sk-line sk-title"></div>
+              <div class="sk-line"></div>
+              <div class="sk-line"></div>
+            </div>
+          }
+        </section>
+      } @else if (error(); as errMsg) {
+        <section class="state-box state-error" role="alert">
+          <h2>Erro ao consultar o Arquivo Nobel</h2>
+          <p>{{ errMsg }}</p>
+          <button type="button" class="btn-primary" (click)="loadPrizes()">
+            Tentar novamente
+          </button>
+        </section>
+      } @else if (filteredPrizes().length === 0) {
+        <section class="state-box" aria-live="polite">
+          <h2>Nenhum prêmio encontrado</h2>
+          <p>Ajuste a categoria, década, ano ou termo de busca para ver resultados.</p>
+          <button type="button" class="btn-primary" (click)="clearFilters()">
+            Limpar filtros
+          </button>
+        </section>
+      } @else {
+        <div class="content-layout">
+          <div class="prizes-column">
+            <section class="prizes-grid" aria-label="Lista de prêmios Nobel">
+              @for (prize of filteredPrizes(); track prize.key) {
+                <article class="prize-card">
+                  <header class="prize-header">
+                    <span
+                      class="cat-badge"
+                      [style.background]="badgeColor(prize.categoryCode)"
+                    >
+                      {{ prize.categoryLabel }}
+                    </span>
+                    <span class="prize-year">{{ prize.awardYear }}</span>
+                  </header>
+
+                  <p class="prize-amount">
+                    Prêmio: <strong>{{ formatCurrency(prize.prizeAmount) }}</strong>
+                  </p>
+
+                  @if (prize.laureates.length > 0) {
+                    <ul class="laureate-list">
+                      @for (laureate of prize.laureates; track laureate.uid) {
+                        <li class="laureate-row">
+                          <div class="laureate-info">
+                            <button
+                              type="button"
+                              class="laureate-name-btn"
+                              (click)="openLaureate(laureate)"
+                            >
+                              {{ laureate.name }}
+                            </button>
+                            <p class="laureate-motivation">{{ laureate.motivation }}</p>
+                          </div>
+                          <button
+                            type="button"
+                            class="btn-bookmark"
+                            [class.active]="savedService.isSaved(laureate.uid)"
+                            [attr.aria-pressed]="savedService.isSaved(laureate.uid)"
+                            [attr.aria-label]="'Salvar ' + laureate.name"
+                            (click)="toggleSaveLaureate(laureate)"
+                          >
+                            {{ savedService.isSaved(laureate.uid) ? 'Salvo' : 'Salvar' }}
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="no-laureate">
+                      {{ prize.topMotivation || 'Prêmio não concedido neste ano.' }}
+                    </p>
+                  }
+                </article>
+              }
+            </section>
+
+            <nav class="pagination" aria-label="Paginação do acervo">
+              <button
+                type="button"
+                class="page-btn"
+                [disabled]="!hasPrevious()"
+                (click)="previousPage()"
+              >
+                &larr; Anterior
+              </button>
+              <span class="page-info">
+                Página {{ currentPage() }} de {{ totalPages() }} ({{ totalCount() }} registros)
+              </span>
+              <button
+                type="button"
+                class="page-btn"
+                [disabled]="!hasNext()"
+                (click)="nextPage()"
+              >
+                Próxima &rarr;
+              </button>
+            </nav>
+          </div>
+
+          <aside class="sidebar-column">
+            <app-category-chart
+              [stats]="categoryStats()"
+              [totalPrizes]="filteredPrizes().length"
+            />
+          </aside>
+        </div>
+      }
+    }
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Arquivo Nobel &bull; Angular 22 + Signals + SVG acessível</span>
+      <span>Dados públicos oficiais da Nobel Prize API v2.1</span>
+    </div>
+  </footer>
+</div>
+
+@if (activeLaureate(); as current) {
+  <app-laureate-modal
+    [laureate]="current"
+    [saved]="savedService.isSaved(current.uid)"
+    (closeModal)="closeLaureate()"
+    (toggleSave)="toggleSaveLaureate($event)"
+  />
+}

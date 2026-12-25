@@ -1,0 +1,40 @@
+<section class="chart-card" aria-label="Distribuição de prêmios por categoria">
+  <div class="chart-header">
+    <div>
+      <h2 class="chart-title">Distribuição por Categoria</h2>
+      <p class="chart-subtitle">
+        Proporção nos {{ totalPrizes() }} prêmios visíveis na consulta atual
+      </p>
+    </div>
+  </div>
+
+  <svg
+    class="chart-svg"
+    viewBox="0 0 380 186"
+    role="img"
+    aria-labelledby="nobel-chart-title nobel-chart-desc"
+  >
+    <title id="nobel-chart-title">Gráfico de barras de prêmios Nobel por categoria</title>
+    <desc id="nobel-chart-desc">
+      Quantidade e percentual de prêmios Nobel carregados em Física, Química, Medicina, Literatura, Paz e Economia.
+    </desc>
+
+    @for (stat of stats(); track stat.code; let idx = $index) {
+      <g [attr.transform]="'translate(0, ' + (idx * 30 + 6) + ')'">
+        <text x="0" y="15" class="axis-label">{{ stat.label }}</text>
+        <rect x="86" y="3" width="210" height="16" rx="4" class="bar-track" />
+        <rect
+          x="86"
+          y="3"
+          [attr.width]="barWidth(stat.count)"
+          height="16"
+          rx="4"
+          [attr.fill]="stat.color"
+        />
+        <text x="304" y="15" class="value-label">
+          {{ stat.count }} ({{ stat.percentage }}%)
+        </text>
+      </g>
+    }
+  </svg>
+</section>

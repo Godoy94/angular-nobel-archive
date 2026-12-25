@@ -1,0 +1,85 @@
+<div
+  class="modal-backdrop"
+  role="presentation"
+  (click)="onBackdropClick($event)"
+>
+  <section
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="laureate-modal-title"
+  >
+    <header class="modal-header">
+      <div>
+        <span class="modal-badge">
+          {{ laureate().categoryLabel }} &bull; {{ laureate().awardYear }}
+        </span>
+        <h2 id="laureate-modal-title" class="modal-title">
+          {{ laureate().fullName }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Fechar detalhes do laureado"
+        (click)="closeModal.emit()"
+      >
+        &times;
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <section class="motivation-box" aria-label="Motivação da premiação">
+        <h3>Motivação oficial</h3>
+        <p>“{{ laureate().motivation }}”</p>
+      </section>
+
+      <dl class="detail-grid">
+        <div class="detail-item">
+          <dt>Ano da premiação</dt>
+          <dd>{{ laureate().awardYear }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Data do anúncio</dt>
+          <dd>{{ formatDate(laureate().dateAwarded) }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Fração do prêmio</dt>
+          <dd>{{ laureate().portion }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Tipo de laureado</dt>
+          <dd>{{ laureate().isOrganization ? 'Organização' : 'Personalidade' }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Valor nominal do prêmio</dt>
+          <dd>{{ formatCurrency(laureate().prizeAmount) }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Valor ajustado (inflação)</dt>
+          <dd>{{ formatCurrency(laureate().prizeAmountAdjusted) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn-save"
+        [class.active]="saved()"
+        [attr.aria-pressed]="saved()"
+        (click)="toggleSave.emit(laureate())"
+      >
+        {{ saved() ? 'Salvo na coleção' : 'Salvar laureado' }}
+      </button>
+      <a
+        class="btn-link"
+        [href]="'https://www.nobelprize.org/prizes/' + laureate().awardYear + '/'"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ver arquivo em NobelPrize.org &#8599;
+      </a>
+    </footer>
+  </section>
+</div>
